@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import date, timedelta
 from uuid import uuid4
 
 import allure
@@ -84,5 +85,68 @@ def created_room(
 
     with allure.step("Delete the test room"):
         response = room_client.delete(f"/room/{room['roomid']}")
+        if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
+            response.raise_for_status()
+
+
+@pytest.fixture
+def booking_client(backend_config: BackendConfig, auth_token: str) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=backend_config.base_url,
+        timeout=backend_config.timeout,
+        headers={"Accept": "application/json"},
+        cookies={"token": auth_token},
+    ) as client:
+        yield client
+
+
+@pytest.fixture
+def booking_payload(
+    created_room: tuple[dict[str, object], dict[str, object]],
+) -> dict[str, object]:
+    _, room = created_room
+    checkin = date.today() + timedelta(days=30)
+    checkout = checkin + timedelta(days=2)
+    return {
+        "roomid": room["roomid"],
+        "firstname": "Sergey",
+        "lastname": "Danilov",
+        "depositpaid": True,
+        "bookingdates": {
+            "checkin": checkin.isoformat(),
+            "checkout": checkout.isoformat(),
+        },
+    }
+
+
+@pytest.fixture
+def updated_booking_payload(booking_payload: dict[str, object]) -> dict[str, object]:
+    checkin = date.today() + timedelta(days=40)
+    checkout = checkin + timedelta(days=2)
+    return booking_payload | {
+        "firstname": "Alexander",
+        "lastname": "Smith",
+        "depositpaid": False,
+        "bookingdates": {
+            "checkin": checkin.isoformat(),
+            "checkout": checkout.isoformat(),
+        },
+    }
+
+
+@pytest.fixture
+def created_booking(
+    booking_client: httpx.Client,
+    booking_payload: dict[str, object],
+) -> Iterator[tuple[dict[str, object], dict[str, object]]]:
+    with allure.step("Create a booking as a test precondition"):
+        response = booking_client.post("/booking/", json=booking_payload)
+        response.raise_for_status()
+        booking = response.json()
+
+    yield booking_payload, booking
+
+    with allure.step("Delete the test booking"):
+        response = booking_client.delete(f"/booking/{booking['bookingid']}")
         if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
             response.raise_for_status()
