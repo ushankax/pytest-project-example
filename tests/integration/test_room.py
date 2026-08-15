@@ -155,3 +155,66 @@ class TestRoomApi(BaseApiTest):
         with allure.step("Check that the room was not deleted"):
             response = room_client.get(room_path)
             response.raise_for_status()
+
+    @pytest.mark.parametrize("missing_field", ["roomName", "type", "roomPrice"])
+    @allure.story("Room validation")
+    @allure.title("Room creation requires the {missing_field} field")
+    def test_create_room_requires_mandatory_fields(
+        self,
+        authorized_room_client: httpx.Client,
+        room_payload: dict[str, object],
+        missing_field: str,
+    ) -> None:
+        with allure.step(f"Prepare a room without {missing_field}"):
+            invalid_payload = room_payload.copy()
+            invalid_payload.pop(missing_field)
+
+        with allure.step("Create the room"):
+            response = authorized_room_client.post("/room/", json=invalid_payload)
+
+        with allure.step("Check the validation error"):
+            error = response.json()
+            expected = {
+                "status_code": int(httpx.codes.BAD_REQUEST),
+                "errorCode": int(httpx.codes.BAD_REQUEST),
+                "error": "BAD_REQUEST",
+            }
+            actual = {
+                "status_code": response.status_code,
+                "errorCode": error.get("errorCode"),
+                "error": error.get("error"),
+            }
+            assert_deep_equal(expected, actual)
+
+    @pytest.mark.parametrize(
+        ("field", "invalid_value"),
+        [("roomName", ""), ("roomPrice", -1)],
+    )
+    @allure.story("Room validation")
+    @allure.title("Room creation rejects an invalid {field}")
+    def test_create_room_rejects_invalid_values(
+        self,
+        authorized_room_client: httpx.Client,
+        room_payload: dict[str, object],
+        field: str,
+        invalid_value: object,
+    ) -> None:
+        with allure.step(f"Prepare a room with an invalid {field}"):
+            invalid_payload = room_payload | {field: invalid_value}
+
+        with allure.step("Create the room"):
+            response = authorized_room_client.post("/room/", json=invalid_payload)
+
+        with allure.step("Check the validation error"):
+            error = response.json()
+            expected = {
+                "status_code": int(httpx.codes.BAD_REQUEST),
+                "errorCode": int(httpx.codes.BAD_REQUEST),
+                "error": "BAD_REQUEST",
+            }
+            actual = {
+                "status_code": response.status_code,
+                "errorCode": error.get("errorCode"),
+                "error": error.get("error"),
+            }
+            assert_deep_equal(expected, actual)

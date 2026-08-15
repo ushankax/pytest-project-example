@@ -104,3 +104,36 @@ class TestMessageApi(BaseApiTest):
         with allure.step("Check that the message was not deleted"):
             response = message_client.get(message_path)
             response.raise_for_status()
+
+    @pytest.mark.parametrize(
+        "missing_field",
+        ["name", "email", "phone", "subject", "description"],
+    )
+    @allure.story("Message validation")
+    @allure.title("Message creation requires the {missing_field} field")
+    def test_create_message_requires_mandatory_fields(
+        self,
+        message_client: httpx.Client,
+        message_payload: dict[str, str],
+        missing_field: str,
+    ) -> None:
+        with allure.step(f"Prepare a message without {missing_field}"):
+            invalid_payload = message_payload.copy()
+            invalid_payload.pop(missing_field)
+
+        with allure.step("Create the message"):
+            response = message_client.post("/message/", json=invalid_payload)
+
+        with allure.step("Check the validation error"):
+            error = response.json()
+            expected = {
+                "status_code": int(httpx.codes.BAD_REQUEST),
+                "errorCode": int(httpx.codes.BAD_REQUEST),
+                "error": "BAD_REQUEST",
+            }
+            actual = {
+                "status_code": response.status_code,
+                "errorCode": error.get("errorCode"),
+                "error": error.get("error"),
+            }
+            assert_deep_equal(expected, actual)
