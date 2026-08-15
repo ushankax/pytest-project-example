@@ -9,7 +9,7 @@ pytestmark = [pytest.mark.auth, pytest.mark.room]
 
 
 @allure.feature("Room")
-class TestRoomCrud(BaseApiTest):
+class TestRoomApi(BaseApiTest):
     @allure.story("Create room")
     @allure.title("Administrator can create a room")
     def test_create_room(
@@ -40,11 +40,30 @@ class TestRoomCrud(BaseApiTest):
             assert actual.get("roomid") == room["roomid"]
             assert_deep_equal(payload, actual, exclude_paths="root['roomid']")
 
+    @allure.story("Get rooms")
+    @allure.title("User can find a room in the room list")
+    def test_get_rooms(
+        self,
+        room_client: httpx.Client,
+        created_room: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        payload, room = created_room
+
+        with allure.step("Request the room list without an authentication token"):
+            response = room_client.get("/room/")
+
+        with allure.step("Find and check the created room"):
+            response.raise_for_status()
+            rooms = response.json()["rooms"]
+            rooms_by_id = {item["roomid"]: item for item in rooms}
+            actual = rooms_by_id.get(room["roomid"])
+            assert_deep_equal(payload, actual, exclude_paths="root['roomid']")
+
     @allure.story("Update room")
     @allure.title("Administrator can update a room")
     def test_update_room(
         self,
-        room_client: httpx.Client,
+        authorized_room_client: httpx.Client,
         created_room: tuple[dict[str, object], dict[str, object]],
     ) -> None:
         payload, room = created_room
@@ -55,7 +74,7 @@ class TestRoomCrud(BaseApiTest):
         }
 
         with allure.step("Update the room"):
-            response = room_client.put(f"/room/{room['roomid']}", json=updated_room)
+            response = authorized_room_client.put(f"/room/{room['roomid']}", json=updated_room)
 
         with allure.step("Check the updated room"):
             response.raise_for_status()
@@ -67,15 +86,72 @@ class TestRoomCrud(BaseApiTest):
     @allure.title("Administrator can delete a room")
     def test_delete_room(
         self,
-        room_client: httpx.Client,
+        authorized_room_client: httpx.Client,
         created_room: tuple[dict[str, object], dict[str, object]],
     ) -> None:
         _, room = created_room
 
         with allure.step("Delete the room"):
-            response = room_client.delete(f"/room/{room['roomid']}")
+            response = authorized_room_client.delete(f"/room/{room['roomid']}")
 
         with allure.step("Check the deletion response"):
             expected = {"status_code": int(httpx.codes.ACCEPTED), "content": b""}
             actual = {"status_code": response.status_code, "content": response.content}
             assert_deep_equal(expected, actual)
+
+    @allure.story("Room authorization")
+    @allure.title("Anonymous user cannot create a room")
+    def test_create_room_requires_authentication(
+        self,
+        room_client: httpx.Client,
+        room_payload: dict[str, object],
+    ) -> None:
+        with allure.step("Create a room without an authentication token"):
+            response = room_client.post("/room/", json=room_payload)
+
+        with allure.step("Check that access is forbidden"):
+            assert_deep_equal(
+                {"status_code": int(httpx.codes.FORBIDDEN), "content": b""},
+                {"status_code": response.status_code, "content": response.content},
+            )
+
+    @allure.story("Room authorization")
+    @allure.title("Anonymous user cannot update a room")
+    def test_update_room_requires_authentication(
+        self,
+        room_client: httpx.Client,
+        created_room: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        payload, room = created_room
+
+        with allure.step("Update the room without an authentication token"):
+            response = room_client.put(f"/room/{room['roomid']}", json=payload)
+
+        with allure.step("Check that access is forbidden"):
+            assert_deep_equal(
+                {"status_code": int(httpx.codes.FORBIDDEN), "content": b""},
+                {"status_code": response.status_code, "content": response.content},
+            )
+
+    @allure.story("Room authorization")
+    @allure.title("Anonymous user cannot delete a room")
+    def test_delete_room_requires_authentication(
+        self,
+        room_client: httpx.Client,
+        created_room: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        _, room = created_room
+        room_path = f"/room/{room['roomid']}"
+
+        with allure.step("Delete the room without an authentication token"):
+            response = room_client.delete(room_path)
+
+        with allure.step("Check that access is forbidden"):
+            assert_deep_equal(
+                {"status_code": int(httpx.codes.FORBIDDEN), "content": b""},
+                {"status_code": response.status_code, "content": response.content},
+            )
+
+        with allure.step("Check that the room was not deleted"):
+            response = room_client.get(room_path)
+            response.raise_for_status()

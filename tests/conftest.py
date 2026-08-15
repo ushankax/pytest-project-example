@@ -48,7 +48,20 @@ def auth_token(auth_client: httpx.Client, backend_config: BackendConfig) -> str:
 
 
 @pytest.fixture
-def room_client(backend_config: BackendConfig, auth_token: str) -> Iterator[httpx.Client]:
+def room_client(backend_config: BackendConfig) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=backend_config.room_url,
+        timeout=backend_config.timeout,
+        headers={"Accept": "application/json"},
+    ) as client:
+        yield client
+
+
+@pytest.fixture
+def authorized_room_client(
+    backend_config: BackendConfig,
+    auth_token: str,
+) -> Iterator[httpx.Client]:
     with httpx.Client(
         base_url=backend_config.room_url,
         timeout=backend_config.timeout,
@@ -73,24 +86,37 @@ def room_payload() -> dict[str, object]:
 
 @pytest.fixture
 def created_room(
-    room_client: httpx.Client,
+    authorized_room_client: httpx.Client,
     room_payload: dict[str, object],
 ) -> Iterator[tuple[dict[str, object], dict[str, object]]]:
     with allure.step("Create a room as a test precondition"):
-        response = room_client.post("/room/", json=room_payload)
+        response = authorized_room_client.post("/room/", json=room_payload)
         response.raise_for_status()
         room = response.json()
 
     yield room_payload, room
 
     with allure.step("Delete the test room"):
-        response = room_client.delete(f"/room/{room['roomid']}")
+        response = authorized_room_client.delete(f"/room/{room['roomid']}")
         if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
             response.raise_for_status()
 
 
 @pytest.fixture
-def booking_client(backend_config: BackendConfig, auth_token: str) -> Iterator[httpx.Client]:
+def booking_client(backend_config: BackendConfig) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=backend_config.base_url,
+        timeout=backend_config.timeout,
+        headers={"Accept": "application/json"},
+    ) as client:
+        yield client
+
+
+@pytest.fixture
+def authorized_booking_client(
+    backend_config: BackendConfig,
+    auth_token: str,
+) -> Iterator[httpx.Client]:
     with httpx.Client(
         base_url=backend_config.base_url,
         timeout=backend_config.timeout,
@@ -137,6 +163,7 @@ def updated_booking_payload(booking_payload: dict[str, object]) -> dict[str, obj
 @pytest.fixture
 def created_booking(
     booking_client: httpx.Client,
+    authorized_booking_client: httpx.Client,
     booking_payload: dict[str, object],
 ) -> Iterator[tuple[dict[str, object], dict[str, object]]]:
     with allure.step("Create a booking as a test precondition"):
@@ -147,7 +174,7 @@ def created_booking(
     yield booking_payload, booking
 
     with allure.step("Delete the test booking"):
-        response = booking_client.delete(f"/booking/{booking['bookingid']}")
+        response = authorized_booking_client.delete(f"/booking/{booking['bookingid']}")
         if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
             response.raise_for_status()
 

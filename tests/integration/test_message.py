@@ -9,7 +9,7 @@ pytestmark = [pytest.mark.auth, pytest.mark.message]
 
 
 @allure.feature("Message")
-class TestMessageCrud(BaseApiTest):
+class TestMessageApi(BaseApiTest):
     @allure.story("Create message")
     @allure.title("User can create a message")
     def test_create_message(
@@ -37,7 +37,8 @@ class TestMessageCrud(BaseApiTest):
         with allure.step("Find and check the created message"):
             response.raise_for_status()
             messages = response.json()["messages"]
-            actual = next(item for item in messages if item["id"] == message["messageid"])
+            messages_by_id = {item["id"]: item for item in messages}
+            actual = messages_by_id.get(message["messageid"])
             expected = {
                 "id": message["messageid"],
                 "name": payload["name"],
@@ -80,3 +81,26 @@ class TestMessageCrud(BaseApiTest):
             expected = {"status_code": int(httpx.codes.ACCEPTED), "content": b""}
             actual = {"status_code": response.status_code, "content": response.content}
             assert_deep_equal(expected, actual)
+
+    @allure.story("Message authorization")
+    @allure.title("Anonymous user cannot delete a message")
+    def test_delete_message_requires_authentication(
+        self,
+        message_client: httpx.Client,
+        created_message: tuple[dict[str, str], dict[str, object]],
+    ) -> None:
+        _, message = created_message
+        message_path = f"/message/{message['messageid']}"
+
+        with allure.step("Delete the message without an authentication token"):
+            response = message_client.delete(message_path)
+
+        with allure.step("Check that access is forbidden"):
+            assert_deep_equal(
+                {"status_code": int(httpx.codes.FORBIDDEN), "content": b""},
+                {"status_code": response.status_code, "content": response.content},
+            )
+
+        with allure.step("Check that the message was not deleted"):
+            response = message_client.get(message_path)
+            response.raise_for_status()
