@@ -32,10 +32,23 @@ cp .env.example .env
 
 ## Integration tests
 
-Start Restful Booker Platform, then run:
+Start the Restful Booker backend services:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Run the integration tests:
 
 ```bash
 uv run pytest tests/integration
+```
+
+Stop the services when they are no longer needed:
+
+```bash
+docker compose down
 ```
 
 ## Quality checks

@@ -1,0 +1,17 @@
+name: restful-booker-tests
+
+services:
+  auth:
+    image: mwinteringham/restfulbookerplatform_auth:2.0.90c1e71
+    ports:
+      - "3004:3004"
+
+  booking:
+    image: mwinteringham/restfulbookerplatform_booking:2.0.90c1e71
+    ports:
+      - "3000:3000"
+
+  room:
+    image: mwinteringham/restfulbookerplatform_room:2.0.90c1e71
+    ports:
+      - "3001:3001"
