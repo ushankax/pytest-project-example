@@ -22,5 +22,6 @@ class BackendConfig(BaseConfig):
     base_url: str = "http://localhost:3000"
     auth_url: str = "http://localhost:3004"
     room_url: str = "http://localhost:3001"
+    message_url: str = "http://localhost:3006"
     username: str = os.getenv("BACKEND_USERNAME", "")
     password: str = os.getenv("BACKEND_PASSWORD", "")

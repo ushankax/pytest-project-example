@@ -150,3 +150,58 @@ def created_booking(
         response = booking_client.delete(f"/booking/{booking['bookingid']}")
         if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
             response.raise_for_status()
+
+
+@pytest.fixture
+def message_client(backend_config: BackendConfig) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=backend_config.message_url,
+        timeout=backend_config.timeout,
+        headers={"Accept": "application/json"},
+    ) as client:
+        yield client
+
+
+@pytest.fixture
+def authorized_message_client(
+    backend_config: BackendConfig,
+    auth_token: str,
+) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=backend_config.message_url,
+        timeout=backend_config.timeout,
+        headers={"Accept": "application/json"},
+        cookies={"token": auth_token},
+    ) as client:
+        yield client
+
+
+@pytest.fixture
+def message_payload() -> dict[str, str]:
+    unique_id = uuid4().hex
+    return {
+        "name": "Sergey Danilov",
+        "email": f"sergey.danilov+{unique_id}@example.test",
+        "phone": "12345678901",
+        "subject": f"Automation test message {unique_id}",
+        "description": "Message created by an automated API test.",
+    }
+
+
+@pytest.fixture
+def created_message(
+    message_client: httpx.Client,
+    authorized_message_client: httpx.Client,
+    message_payload: dict[str, str],
+) -> Iterator[tuple[dict[str, str], dict[str, object]]]:
+    with allure.step("Create a message as a test precondition"):
+        response = message_client.post("/message/", json=message_payload)
+        response.raise_for_status()
+        message = response.json()
+
+    yield message_payload, message
+
+    with allure.step("Delete the test message"):
+        response = authorized_message_client.delete(f"/message/{message['messageid']}")
+        if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
+            response.raise_for_status()
