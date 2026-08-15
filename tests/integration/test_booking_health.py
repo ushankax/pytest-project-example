@@ -1,7 +1,7 @@
 import allure
 import httpx
-from deepdiff import DeepDiff
 
+from test_framework.assertions import assert_deep_equal
 from tests.integration.base import BaseApiTest
 
 
@@ -16,4 +16,4 @@ class TestBookingHealth(BaseApiTest):
         with allure.step("Check that the Booking service is healthy"):
             response.raise_for_status()
             actual = response.json()
-            assert not DeepDiff({"status": "UP"}, actual, ignore_order=True)
+            assert_deep_equal({"status": "UP"}, actual, ignore_order=True)

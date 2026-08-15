@@ -1,8 +1,8 @@
 import allure
 import httpx
 import pytest
-from deepdiff import DeepDiff
 
+from test_framework.assertions import assert_deep_equal
 from test_framework.config import BackendConfig
 from tests.integration.base import BaseApiTest
 
@@ -37,7 +37,7 @@ class TestAuthentication(BaseApiTest):
                 "cookie_names": {"token"},
             }
 
-            assert not DeepDiff(expected, actual)
+            assert_deep_equal(expected, actual)
             assert response.cookies["token"]
 
     @allure.story("Login")
@@ -93,4 +93,4 @@ def _assert_login_rejected(
             "cookies": {},
         }
 
-        assert not DeepDiff(expected, actual)
+        assert_deep_equal(expected, actual)

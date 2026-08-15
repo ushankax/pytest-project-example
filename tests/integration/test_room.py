@@ -1,7 +1,7 @@
 import allure
 import httpx
-from deepdiff import DeepDiff
 
+from test_framework.assertions import assert_deep_equal
 from tests.integration.base import BaseApiTest
 
 
@@ -17,7 +17,7 @@ class TestRoomCrud(BaseApiTest):
 
         with allure.step("Check the created room"):
             assert isinstance(actual.get("roomid"), int)
-            assert not DeepDiff(payload, actual, exclude_paths="root['roomid']")
+            assert_deep_equal(payload, actual, exclude_paths="root['roomid']")
 
     @allure.story("Get room")
     @allure.title("User can get a room by ID")
@@ -35,7 +35,7 @@ class TestRoomCrud(BaseApiTest):
             response.raise_for_status()
             actual = response.json()
             assert actual.get("roomid") == room["roomid"]
-            assert not DeepDiff(payload, actual, exclude_paths="root['roomid']")
+            assert_deep_equal(payload, actual, exclude_paths="root['roomid']")
 
     @allure.story("Update room")
     @allure.title("Administrator can update a room")
@@ -58,7 +58,7 @@ class TestRoomCrud(BaseApiTest):
             response.raise_for_status()
             actual = response.json()
             assert actual.get("roomid") == room["roomid"]
-            assert not DeepDiff(updated_room, actual, exclude_paths="root['roomid']")
+            assert_deep_equal(updated_room, actual, exclude_paths="root['roomid']")
 
     @allure.story("Delete room")
     @allure.title("Administrator can delete a room")
@@ -75,4 +75,4 @@ class TestRoomCrud(BaseApiTest):
         with allure.step("Check the deletion response"):
             expected = {"status_code": int(httpx.codes.ACCEPTED), "content": b""}
             actual = {"status_code": response.status_code, "content": response.content}
-            assert not DeepDiff(expected, actual)
+            assert_deep_equal(expected, actual)

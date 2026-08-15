@@ -1,7 +1,7 @@
 import allure
 import httpx
-from deepdiff import DeepDiff
 
+from test_framework.assertions import assert_deep_equal
 from tests.integration.base import BaseApiTest
 
 
@@ -18,7 +18,7 @@ class TestBookingCrud(BaseApiTest):
         with allure.step("Check the created booking"):
             assert isinstance(actual.get("bookingid"), int)
             assert actual["booking"].get("bookingid") == actual["bookingid"]
-            assert not DeepDiff(payload, actual["booking"], exclude_paths="root['bookingid']")
+            assert_deep_equal(payload, actual["booking"], exclude_paths="root['bookingid']")
 
     @allure.story("Get booking")
     @allure.title("Administrator can get a booking by ID")
@@ -36,7 +36,7 @@ class TestBookingCrud(BaseApiTest):
             response.raise_for_status()
             actual = response.json()
             assert actual.get("bookingid") == booking["bookingid"]
-            assert not DeepDiff(payload, actual, exclude_paths="root['bookingid']")
+            assert_deep_equal(payload, actual, exclude_paths="root['bookingid']")
 
     @allure.story("Update booking")
     @allure.title("Administrator can update a booking")
@@ -56,7 +56,7 @@ class TestBookingCrud(BaseApiTest):
             actual = response.json()
             assert actual.get("bookingid") == booking["bookingid"]
             assert actual["booking"].get("bookingid") == booking["bookingid"]
-            assert not DeepDiff(updated_booking_payload, actual["booking"], exclude_paths="root['bookingid']")
+            assert_deep_equal(updated_booking_payload, actual["booking"], exclude_paths="root['bookingid']")
 
     @allure.story("Delete booking")
     @allure.title("Administrator can delete a booking")
@@ -73,4 +73,4 @@ class TestBookingCrud(BaseApiTest):
         with allure.step("Check the deletion response"):
             expected = {"status_code": int(httpx.codes.ACCEPTED), "content": b""}
             actual = {"status_code": response.status_code, "content": response.content}
-            assert not DeepDiff(expected, actual)
+            assert_deep_equal(expected, actual)
