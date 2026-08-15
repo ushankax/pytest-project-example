@@ -137,3 +137,38 @@ class TestMessageApi(BaseApiTest):
                 "error": error.get("error"),
             }
             assert_deep_equal(expected, actual)
+
+    @pytest.mark.xfail(reason="Backend returns 500 instead of 404 for a missing message")
+    @allure.story("Missing message")
+    @allure.title("User gets not found for a deleted message")
+    def test_get_deleted_message_returns_not_found(
+        self,
+        message_client: httpx.Client,
+        deleted_message: tuple[dict[str, str], dict[str, object]],
+    ) -> None:
+        _, message = deleted_message
+
+        with allure.step("Request the deleted message"):
+            response = message_client.get(f"/message/{message['messageid']}")
+
+        with allure.step("Check that the message is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)
+
+    @allure.story("Missing message")
+    @allure.title("Administrator cannot delete an already deleted message")
+    def test_delete_deleted_message_returns_not_found(
+        self,
+        authorized_message_client: httpx.Client,
+        deleted_message: tuple[dict[str, str], dict[str, object]],
+    ) -> None:
+        _, message = deleted_message
+
+        with allure.step("Delete the message again"):
+            response = authorized_message_client.delete(f"/message/{message['messageid']}")
+
+        with allure.step("Check that the message is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)

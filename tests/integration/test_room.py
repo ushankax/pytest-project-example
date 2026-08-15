@@ -218,3 +218,55 @@ class TestRoomApi(BaseApiTest):
                 "error": error.get("error"),
             }
             assert_deep_equal(expected, actual)
+
+    @pytest.mark.xfail(reason="Backend returns 500 instead of 404 for a missing room")
+    @allure.story("Missing room")
+    @allure.title("User gets not found for a deleted room")
+    def test_get_deleted_room_returns_not_found(
+        self,
+        room_client: httpx.Client,
+        deleted_room: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        _, room = deleted_room
+
+        with allure.step("Request the deleted room"):
+            response = room_client.get(f"/room/{room['roomid']}")
+
+        with allure.step("Check that the room is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)
+
+    @allure.story("Missing room")
+    @allure.title("Administrator cannot update a deleted room")
+    def test_update_deleted_room_returns_not_found(
+        self,
+        authorized_room_client: httpx.Client,
+        deleted_room: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        payload, room = deleted_room
+
+        with allure.step("Update the deleted room"):
+            response = authorized_room_client.put(f"/room/{room['roomid']}", json=payload)
+
+        with allure.step("Check that the room is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)
+
+    @allure.story("Missing room")
+    @allure.title("Administrator cannot delete an already deleted room")
+    def test_delete_deleted_room_returns_not_found(
+        self,
+        authorized_room_client: httpx.Client,
+        deleted_room: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        _, room = deleted_room
+
+        with allure.step("Delete the room again"):
+            response = authorized_room_client.delete(f"/room/{room['roomid']}")
+
+        with allure.step("Check that the room is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)

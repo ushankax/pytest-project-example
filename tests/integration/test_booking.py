@@ -249,3 +249,58 @@ class TestBookingApi(BaseApiTest):
                 {"status_code": int(httpx.codes.BAD_REQUEST)},
                 {"status_code": response.status_code},
             )
+
+    @allure.story("Missing booking")
+    @allure.title("Administrator gets not found for a deleted booking")
+    def test_get_deleted_booking_returns_not_found(
+        self,
+        authorized_booking_client: httpx.Client,
+        deleted_booking: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        _, booking = deleted_booking
+
+        with allure.step("Request the deleted booking"):
+            response = authorized_booking_client.get(f"/booking/{booking['bookingid']}")
+
+        with allure.step("Check that the booking is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)
+
+    @allure.story("Missing booking")
+    @allure.title("Administrator cannot update a deleted booking")
+    def test_update_deleted_booking_returns_not_found(
+        self,
+        authorized_booking_client: httpx.Client,
+        deleted_booking: tuple[dict[str, object], dict[str, object]],
+        updated_booking_payload: dict[str, object],
+    ) -> None:
+        _, booking = deleted_booking
+
+        with allure.step("Update the deleted booking"):
+            response = authorized_booking_client.put(
+                f"/booking/{booking['bookingid']}",
+                json=updated_booking_payload,
+            )
+
+        with allure.step("Check that the booking is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)
+
+    @allure.story("Missing booking")
+    @allure.title("Administrator cannot delete an already deleted booking")
+    def test_delete_deleted_booking_returns_not_found(
+        self,
+        authorized_booking_client: httpx.Client,
+        deleted_booking: tuple[dict[str, object], dict[str, object]],
+    ) -> None:
+        _, booking = deleted_booking
+
+        with allure.step("Delete the booking again"):
+            response = authorized_booking_client.delete(f"/booking/{booking['bookingid']}")
+
+        with allure.step("Check that the booking is not found"):
+            expected = {"status_code": int(httpx.codes.NOT_FOUND), "content": b""}
+            actual = {"status_code": response.status_code, "content": response.content}
+            assert_deep_equal(expected, actual)

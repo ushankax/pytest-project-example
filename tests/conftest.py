@@ -103,6 +103,20 @@ def created_room(
 
 
 @pytest.fixture
+def deleted_room(
+    authorized_room_client: httpx.Client,
+    created_room: tuple[dict[str, object], dict[str, object]],
+) -> tuple[dict[str, object], dict[str, object]]:
+    _, room = created_room
+
+    with allure.step("Delete a room as a test precondition"):
+        response = authorized_room_client.delete(f"/room/{room['roomid']}")
+        response.raise_for_status()
+
+    return created_room
+
+
+@pytest.fixture
 def booking_client(backend_config: BackendConfig) -> Iterator[httpx.Client]:
     with httpx.Client(
         base_url=backend_config.base_url,
@@ -180,6 +194,20 @@ def created_booking(
 
 
 @pytest.fixture
+def deleted_booking(
+    authorized_booking_client: httpx.Client,
+    created_booking: tuple[dict[str, object], dict[str, object]],
+) -> tuple[dict[str, object], dict[str, object]]:
+    _, booking = created_booking
+
+    with allure.step("Delete a booking as a test precondition"):
+        response = authorized_booking_client.delete(f"/booking/{booking['bookingid']}")
+        response.raise_for_status()
+
+    return created_booking
+
+
+@pytest.fixture
 def message_client(backend_config: BackendConfig) -> Iterator[httpx.Client]:
     with httpx.Client(
         base_url=backend_config.message_url,
@@ -232,3 +260,17 @@ def created_message(
         response = authorized_message_client.delete(f"/message/{message['messageid']}")
         if response.status_code not in {httpx.codes.ACCEPTED, httpx.codes.NOT_FOUND}:
             response.raise_for_status()
+
+
+@pytest.fixture
+def deleted_message(
+    authorized_message_client: httpx.Client,
+    created_message: tuple[dict[str, str], dict[str, object]],
+) -> tuple[dict[str, str], dict[str, object]]:
+    _, message = created_message
+
+    with allure.step("Delete a message as a test precondition"):
+        response = authorized_message_client.delete(f"/message/{message['messageid']}")
+        response.raise_for_status()
+
+    return created_message
