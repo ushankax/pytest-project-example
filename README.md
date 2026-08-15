@@ -10,6 +10,7 @@ Python test automation framework for
 - pytest
 - httpx
 - DeepDiff
+- Allure Report
 
 ## Setup
 
@@ -43,6 +44,20 @@ Run the integration tests:
 
 ```bash
 uv run pytest tests/integration
+```
+
+Test results are appended to `allure-results`, so separate test runs can be combined into one report.
+To discard previous results before a new full run, use:
+
+```bash
+uv run pytest --clean-alluredir
+```
+
+With the
+[Allure CLI](https://allurereport.org/docs/install/) installed, open the report using:
+
+```bash
+allure serve allure-results
 ```
 
 Stop the services when they are no longer needed:
