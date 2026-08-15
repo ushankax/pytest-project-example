@@ -5,18 +5,42 @@ services:
     image: mwinteringham/restfulbookerplatform_auth:2.0.90c1e71
     ports:
       - "3004:3004"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:3004/auth/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
 
   rbp-booking:
     image: mwinteringham/restfulbookerplatform_booking:2.0.90c1e71
     ports:
       - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:3000/booking/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
 
   rbp-room:
     image: mwinteringham/restfulbookerplatform_room:2.0.90c1e71
     ports:
       - "3001:3001"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:3001/room/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
 
   rbp-message:
     image: mwinteringham/restfulbookerplatform_message:2.0.90c1e71
     ports:
       - "3006:3006"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:3006/message/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s

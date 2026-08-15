@@ -89,3 +89,11 @@ docker compose down
 uv run ruff check .
 uv run ruff format --check .
 ```
+
+## Continuous integration
+
+The `Quality checks` workflow runs Ruff and unit tests without starting backend services.
+
+The `Integration tests` workflow starts the backend with Docker Compose, waits for every service, and runs the full
+integration suite. A manual workflow run can be limited to the `auth`, `booking`, `message`, or `room` dependency
+marker. Raw Allure results are retained as a workflow artifact for 14 days.
