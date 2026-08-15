@@ -1,8 +1,11 @@
 import allure
 import httpx
+import pytest
 
 from test_framework.assertions import assert_deep_equal
 from tests.integration.base import BaseApiTest
+
+pytestmark = [pytest.mark.auth, pytest.mark.room]
 
 
 @allure.feature("Room")

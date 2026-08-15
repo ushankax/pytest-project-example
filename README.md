@@ -46,6 +46,23 @@ Run the integration tests:
 uv run pytest tests/integration
 ```
 
+### Service-based test selection
+
+Integration tests are marked with every service they require. This includes both the service under test and services
+used for authentication or test data setup. For example, the Booking tests have `booking`, `room`, and `auth` markers.
+
+Run the tests affected by a service change:
+
+```bash
+uv run pytest -m auth
+uv run pytest -m booking
+uv run pytest -m message
+uv run pytest -m room
+```
+
+As a result, `-m room` runs both Room and Booking tests, while `-m auth` also includes tests that require an
+authentication token.
+
 Test results are appended to `allure-results`, so separate test runs can be combined into one report.
 To discard previous results before a new full run, use:
 

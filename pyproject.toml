@@ -23,6 +23,12 @@ addopts = [
     "--strict-markers",
     "--alluredir=allure-results",
 ]
+markers = [
+    "auth: tests that require the Auth service",
+    "booking: tests that require the Booking service",
+    "message: tests that require the Message service",
+    "room: tests that require the Room service",
+]
 testpaths = ["tests"]
 
 [tool.ruff]
