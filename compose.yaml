@@ -15,3 +15,8 @@ services:
     image: mwinteringham/restfulbookerplatform_room:2.0.90c1e71
     ports:
       - "3001:3001"
+
+  rbp-message:
+    image: mwinteringham/restfulbookerplatform_message:2.0.90c1e71
+    ports:
+      - "3006:3006"
